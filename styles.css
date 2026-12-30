@@ -29,6 +29,7 @@ canvas#stage{display:block;width:960px;height:640px;image-rendering:auto;
 /* the panels carry their own sound control, so it never sits on top of one */
 body.modal #mute{display:none}
 
+canvas#stage:focus{outline:none}
 .screen{position:fixed;inset:0;z-index:30;display:none;align-items:flex-start;justify-content:center;
   background:rgba(38,42,29,.55);padding:14px;overflow:hidden}
 .screen.on{display:flex}
