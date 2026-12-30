@@ -76,7 +76,8 @@ function keepPace(ms) {
   if (pace.before && avg > pace.before * 0.9) { quality /= 0.8; pace.done = true; fit(); return; }
   pace.before = 0;
   if (avg < 22) return;
-  if (quality * 0.8 < 0.5) { pace.done = true; return; }
+  // never coarser than an ordinary screen: below that it is only fuzzy again
+  if (quality * 0.8 < Math.max(0.5, 0.99 / (window.devicePixelRatio || 1))) { pace.done = true; return; }
   pace.before = avg; quality *= 0.8; fit();
 }
 
