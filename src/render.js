@@ -1375,7 +1375,9 @@ function drawHud(ctx, g, t) {
   ctx.fillText(`score ${g.score}`, 16, top + 92);
   ctx.fillStyle = INK;
   ctx.fillText(`dossiers ${g.pages}/${START_PAGES}   lost ${g.lost}`, 16, top + 112);
-  ctx.fillStyle = INK_SOFT;
+  // the longest line on this side, so it takes the narrow face: in the wide one it
+  // ran on under the rack
+  ctx.fillStyle = INK_SOFT; ctx.font = "13px Oswald, Arial, sans-serif";
   ctx.fillText(g.boiler.open >= CHAMBERS
     ? `chambers ${CHAMBERS}/${CHAMBERS} — all open`
     : `chambers ${g.boiler.open}/${CHAMBERS} · all ${g.boiler.loadedCount()} in one word unseals`,
