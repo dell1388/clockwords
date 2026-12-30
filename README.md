@@ -29,7 +29,7 @@ The gun reads the **word**, not only its letters: a rarity tier from a
 frequency list multiplies everything, and six structural tricks (palindrome,
 doubled letters, alliteration, anagram, ladder, consonant cluster) each do
 something particular. The battlefield is shot on **vintage film** — olive-graded
-stock, gate weave, grain, scratches, halation, an academy leader before every
+stock, grain, scratches, halation, an academy leader before every
 wave.
 
 Rarity data: the top 30,000 English words by frequency (Google Web Trillion

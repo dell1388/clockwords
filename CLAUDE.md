@@ -59,7 +59,7 @@ published itself is the service's own copy: confirm with
 | `src/boiler.js` | The letter economy: inventory, bag, chambers, foundry, and `resolve()` which turns a word into shots |
 | `src/game.js` | The simulation. Pure state + `update(dt)`; no drawing |
 | `src/render.js` | All drawing. Battlefield to an offscreen frame, then the film pass, then the HUD |
-| `src/film.js` | The vintage-film projector: grading, weave, grain, scratches, halation, the academy leader |
+| `src/film.js` | The vintage-film projector: grading, grain, scratches, halation, the academy leader |
 | `src/ui.js` | DOM screens (title, how-to, armoury, after-action, pause) |
 | `src/main.js` | Flow, input, the loop, saves |
 | `assets/enable1.txt` | 172,722-word lexicon |
@@ -71,8 +71,15 @@ published itself is the service's own copy: confirm with
   generated at runtime. Keep it that way.
 - Saves are `clockwords.progress.v1` and `clockwords.badges.v1`. Material ids
   (`iron`, `jade`…) are serialised — rename the display name, never the id.
-- Panels never scroll. `fitPlates()` in `ui.js` scales a panel to the window;
-  the only scrolling element in the game is `.wl`, the after-action word list.
+- Panels never scroll on a computer. `fitPlates()` in `ui.js` scales a panel to
+  the window; the only scrolling element is `.wl`, the after-action word list.
+  On a phone a panel that would shrink past reading scrolls instead.
+- The armoury is the exception: never shrink it. It fills the window at a
+  readable size (`.boilerroom` in `styles.css`) and its sections scroll inside.
+- The board is painted one canvas pixel to one screen pixel. `fit()` in `main.js`
+  sets the size and `setScale()` in `render.js` carries it to the background and
+  the scene. Never draw to a fixed 960x640 canvas and stretch it, never move the
+  finished frame by part of a pixel, and multiply every `shadowBlur` by `K`.
 - The HUD is drawn after the film pass and stays crisp. Atmosphere never goes
   on top of something the player has to read.
 - Comments explain *why*, in plain prose. Match the surrounding voice.

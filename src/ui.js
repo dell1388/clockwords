@@ -33,19 +33,35 @@ export function show(id) {
   fitPlates();
 }
 
-// No panel is ever allowed to need a scrollbar: whatever the window, the panel
-// on show is scaled down until it fits, and centred in what is left. The one
-// list that still scrolls on its own is the word log after a wave.
+// No panel is allowed to need a scrollbar on a computer: the panel on show is
+// scaled down until it fits, and centred in what is left. The one list that
+// still scrolls on its own is the word log after a wave.
+//
+// The armoury is the exception. It holds more than any other panel, and shrunk
+// to fit it came out at half size or less, and at a new size after every click.
+// It is laid out to fill the window instead (.boilerroom in styles.css) and only
+// ever scaled up, on a big window. Its sections scroll if they must.
+const ARMOURY = { w: 1240, h: 760, most: 1.4 };
 export function fitPlates() {
   for (const s of document.querySelectorAll('.screen.on')) {
     const p = s.querySelector('.plate');
     if (!p) continue;
+    const availH = s.clientHeight - 28, availW = s.clientWidth - 28;   // the screen's padding
+    if (p.classList.contains('boilerroom')) {
+      const z = Math.max(1, Math.min(availW / ARMOURY.w, availH / ARMOURY.h, ARMOURY.most));
+      const zoom = z > 1.01 ? z.toFixed(3) : '';
+      if (p.style.zoom !== zoom) p.style.zoom = zoom;
+      continue;
+    }
     p.style.transform = 'none';
     p.style.marginTop = '0';
-    const availH = s.clientHeight - 28, availW = s.clientWidth - 28;   // the screen's padding
     const needH = p.offsetHeight, needW = p.offsetWidth;
     if (!needH || !needW) continue;
-    const k = Math.min(1, availH / needH, availW / needW);
+    let k = Math.min(1, availH / needH, availW / needW);
+    // on a phone the long ones would shrink past reading, so there they scroll
+    const small = (availW < 700 || availH < 480) && k < 0.8;
+    s.style.overflowY = small ? 'auto' : '';
+    if (small) k = Math.min(1, availW / needW);
     p.style.transform = k < 0.999 ? `scale(${k})` : 'none';
     p.style.marginTop = `${Math.max(0, (availH - needH * k) / 2)}px`;
   }
@@ -462,7 +478,7 @@ export function renderBoiler(game, { onNext, onChange, onMenu, onBack, onTest, s
     s.querySelectorAll('[data-scroll]').forEach(n => { scrolls[n.dataset.scroll] = n.scrollTop; });
 
     s.innerHTML = `
-      <div class="plate wide boilerroom">
+      <div class="plate wide boilerroom" data-scroll="plate">
         <div class="brhead">
           <div>
             <p class="kicker">${standalone
@@ -470,21 +486,22 @@ export function renderBoiler(game, { onNext, onChange, onMenu, onBack, onTest, s
               : `Level ${game.levelNo} cleared`}</p>
             <h2>The Armoury</h2>
           </div>
-          <div class="tally">
-            <span class="big-num">★ ${game.secrets}</span><span class="d">intel</span>
-          </div>
-        </div>
+          <div class="brief">
         ${standalone
           ? `<p class="d recap">Set the magazine up however you like. The chambers bolt shut
              to one when the level starts, and unseal as you spend them.</p>`
           : `<p class="d recap">+${game.levelSecrets} intel · ${game.levelKills} tanks ·
              ${game.pages}/${START_PAGES} dossiers intact · the chambers bolt shut again at the next level</p>
              <p class="recovered"><span class="lbl">Recovered this wave &rarr; storage</span> ${recHtml}</p>`}
-
+          </div>
+          <div class="tally">
+            <span class="big-num">★ ${game.secrets}</span><span class="d">intel</span>
+          </div>
+        </div>
         ${filterBar}
 
-        <div class="cols3">
-          <section>
+        <div class="benches ${standalone ? '' : 'after'}">
+          <section class="b-mag">
             <h3>Magazine ${gauge}
               <button class="tinytab ${quotaView ? '' : 'sel'}" data-view="letters">letters</button>
               <button class="tinytab ${quotaView ? 'sel' : ''}" data-view="quotas">quotas</button>
@@ -513,7 +530,7 @@ export function renderBoiler(game, { onNext, onChange, onMenu, onBack, onTest, s
                  </div>`}
           </section>
 
-          <section>
+          <section class="b-store">
             <h3>Storage <span class="d">&middot; ${bo.store.length}</span></h3>
             <p class="d">Letters kept out of the mix. Nothing here is ever loaded
             into a chamber.</p>
@@ -521,8 +538,9 @@ export function renderBoiler(game, { onNext, onChange, onMenu, onBack, onTest, s
             <button id="b-draw" class="small" ${canDraw ? '' : 'disabled'}>Move to magazine &uarr;</button>
           </section>
 
-          <section>
+          <section class="b-foundry">
             <h3>Foundry</h3>
+            <div class="works" data-scroll="works">
             <p class="d">Feed it any <b>even</b> number of letters of one level and it works
             through them two at a time, in the order you picked them. Of each pair, the
             <b>first</b> letter's material comes out — except that a material paired with plain
@@ -542,8 +560,7 @@ export function renderBoiler(game, { onNext, onChange, onMenu, onBack, onTest, s
                    leave <b>${viable} material${viable === 1 ? '' : 's'}</b> behind in storage,
                    each on a fresh level 1 letter. This is the only way a material is ever
                    made — and the foundry chooses both.</p>
-                   <div class="matrow">${SPECIAL_MATERIALS.map(m => swatch(m.id)).join('')}</div>
-                   <button id="b-fuse" class="big">Fire the foundry</button>`
+                   <div class="matrow">${SPECIAL_MATERIALS.map(m => swatch(m.id)).join('')}</div>`
                 : `<p class="d">${picked.length} × level ${pickedLevel} &rarr;
                    <b>${viable} × level ${pickedLevel + 1}</b> into storage,
                    in ${swatch(picked[0].mat)} <b>${MATERIALS[picked[0].mat].name}</b> —
@@ -551,14 +568,19 @@ export function renderBoiler(game, { onNext, onChange, onMenu, onBack, onTest, s
                    The foundry decides which letters come out.
                    ${viable < picked.length / 2
                      ? `<br>${picked.length / 2 - viable} pair(s) skipped — they would take the
-                        magazine under ${MIN_BOILER}.` : ''}</p>
-                   <button id="b-fuse" class="big">Combine</button>`)
+                        magazine under ${MIN_BOILER}.` : ''}</p>`)
               : `<p class="d">${combineStrands
                   ? `That would leave the magazine under ${MIN_BOILER} letters. Draw one back out
                      of storage, or requisition a new one, first.`
                   : !picked.length ? 'Pick a level above, or click letters directly.'
                     : !sameLevel ? 'Every letter must be the same level.'
                       : 'Load an even number — the foundry works in pairs.'}</p>`}
+            <p class="d fine">Fusing extras pairs off the <b>plain Iron</b> in storage and over
+            quota, level by level — a letter carrying a material is left alone. Stoking buys one
+            fresh level 1 Iron letter.</p>
+            </div>
+            ${canCombine ? `<button id="b-fuse" class="big">${
+              pickedLevel >= MAX_LEVEL ? 'Fire the foundry' : 'Combine'}</button>` : ''}
             <div class="benchrow">
               <button id="b-extras" class="small" ${bo.extraPairs() ? '' : 'disabled'}
                 >Fuse ${bo.extraPairs()} extra pair${bo.extraPairs() === 1 ? '' : 's'}</button>
@@ -567,11 +589,7 @@ export function renderBoiler(game, { onNext, onChange, onMenu, onBack, onTest, s
               <button id="b-scrap" class="small" ${one && !scrapStrands ? '' : 'disabled'}
                 >Scrap for 1 ★</button>
             </div>
-            <p class="d fine">Fusing extras pairs off the <b>plain Iron</b> in storage and over
-            quota, level by level — a letter carrying a material is left alone. Stoking buys one
-            fresh level 1 Iron letter.</p>
           </section>
-        </div>
 
         <section class="workshop">
           <h3>Ordnance workshop</h3>
@@ -595,13 +613,14 @@ export function renderBoiler(game, { onNext, onChange, onMenu, onBack, onTest, s
           </div>
         </section>
 
-        ${standalone ? '' : `<div class="afteraction">
+        ${standalone ? '' : `<div class="wavework">
           <section>
             <h3>The wave in figures</h3>
             ${statsBlock(game.summary())}
           </section>
           ${wordLogHtml(game)}
         </div>`}
+        </div>
 
         ${short ? `<p class="warn">The magazine needs ${short} more letter${short > 1 ? 's' : ''}
           before it will run.</p>` : ''}
@@ -806,7 +825,7 @@ function wordLogHtml(game) {
     <h3>The wave's work
       <span class="d">&middot; ${log.length} word${log.length > 1 ? 's' : ''}
       &middot; ${Math.round(total).toLocaleString()} damage</span></h3>
-    <ol class="wl">${rows}</ol>
+    <ol class="wl" data-scroll="wl">${rows}</ol>
   </section>`;
 }
 

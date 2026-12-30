@@ -2,12 +2,17 @@
 //
 // Everything on the battlefield is drawn to an offscreen frame; this takes
 // that frame and runs it through a projector: olive-graded stock, exposure
-// flicker, gate weave, grain, dust and the odd scratch, with a vignette and
+// flicker, grain, dust and the odd scratch, with a vignette and
 // burned-in corners. The HUD is drawn after it and stays clean, because a
 // chamber you cannot read is not atmosphere, it is a bug.
+//
+// The frame is laid down pixel for pixel and never moves. It used to weave and
+// jump in the gate by fractions of a pixel, which smeared every edge in it and
+// read as stutter.
 
 const TILES = 6;                 // grain frames, cycled so the noise never repeats visibly
-let grain = null, dust = null;
+const HALO = 4;                  // the halation is blurred on a frame this many times smaller
+let grain = null, dust = null, halo = null, hctx = null;
 
 function buildGrain(w, h) {
   grain = [];
@@ -48,17 +53,6 @@ function stepScratch(w, dt) {
   }
 }
 
-// The projector's own unsteadiness: a slow weave, an occasional jump.
-let jump = 0;
-export function gateOffset(t, dt) {
-  jump = Math.max(0, jump - dt * 6);
-  if (Math.random() < dt * 0.25) jump = 1;
-  return {
-    x: Math.sin(t * 7.3) * 0.5 + Math.sin(t * 2.1) * 0.35,
-    y: Math.cos(t * 5.9) * 0.45 + jump * (2 + Math.random() * 5),
-  };
-}
-
 // Exposure: old stock breathes. A muzzle flash lifts it hard, then it settles.
 export function exposure(t, flash = 0) {
   const base = 1 + Math.sin(t * 23.7) * 0.015 + Math.sin(t * 3.1) * 0.02;
@@ -66,10 +60,9 @@ export function exposure(t, flash = 0) {
 }
 
 // Draw the finished scene through the projector onto the visible context.
-export function project(ctx, scene, t, dt, { flash = 0, w, h, grade = true } = {}) {
+export function project(ctx, scene, t, dt, { flash = 0, w, h, k = 1, grade = true } = {}) {
   if (!grain) buildGrain(w, h);
   stepScratch(w, dt);
-  const g = gateOffset(t, dt);
   const ex = exposure(t, flash);
 
   ctx.save();
@@ -79,26 +72,37 @@ export function project(ctx, scene, t, dt, { flash = 0, w, h, grade = true } = {
   ctx.filter = grade
     ? `grayscale(0.48) sepia(0.26) contrast(${(1.26 * ex).toFixed(3)}) brightness(${(0.98 * ex).toFixed(3)}) saturate(1.15)`
     : 'none';
-  ctx.drawImage(scene, g.x, g.y);
+  ctx.drawImage(scene, 0, 0, scene.width / k, scene.height / k);
   ctx.filter = 'none';
 
-  // halation: the bright parts bleed into the emulsion
+  // halation: the bright parts bleed into the emulsion. A blur has no detail to
+  // lose, so it is made on a small frame, which costs a fraction as much.
+  if (!halo) {
+    halo = document.createElement('canvas');
+    halo.width = Math.ceil(w / HALO); halo.height = Math.ceil(h / HALO);
+    hctx = halo.getContext('2d');
+    hctx.imageSmoothingQuality = 'medium';
+  }
+  hctx.clearRect(0, 0, halo.width, halo.height);
+  hctx.filter = `blur(${9 / HALO}px) brightness(1.3)`;
+  hctx.drawImage(scene, 0, 0, halo.width, halo.height);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = 0.11 + flash * 0.34;
-  ctx.filter = 'blur(9px) brightness(1.3)';
-  ctx.drawImage(scene, g.x, g.y);
-  ctx.filter = 'none';
+  ctx.drawImage(halo, 0, 0, w, h);
   ctx.restore();
 
-  // grain
+  // grain, one speck to a whole number of pixels so it stays sharp and fine
   const tile = grain[(Math.floor(t * 24) % TILES + TILES) % TILES];
+  const speck = Math.max(1, Math.round(k / 1.5)), size = 256 * speck;
   ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
   ctx.globalCompositeOperation = 'overlay';
-  ctx.globalAlpha = 0.5;
-  const ox = Math.random() * 256, oy = Math.random() * 256;
-  for (let x = -256; x < w + 256; x += 256) {
-    for (let y = -256; y < h + 256; y += 256) ctx.drawImage(tile, x - ox, y - oy);
+  ctx.globalAlpha = 0.34;
+  const ox = Math.floor(Math.random() * size), oy = Math.floor(Math.random() * size);
+  for (let x = -ox; x < w * k; x += size) {
+    for (let y = -oy; y < h * k; y += size) ctx.drawImage(tile, x, y, size, size);
   }
   ctx.restore();
 

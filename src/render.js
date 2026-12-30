@@ -27,7 +27,18 @@ export function chamberAt(x, y) {
   }
   return -1;
 }
+// How many real screen pixels one unit of the board covers. Everything is laid
+// out on a 960x640 board but painted at this scale, so nothing is ever drawn
+// small and stretched. shadowBlur ignores the canvas transform, hence the K
+// beside every one of them.
+let K = 1;
 let bg = null;
+
+export function setScale(k) {
+  if (k === K) return;
+  K = k;
+  bg = null; scene = null;
+}
 
 export function roundRect(x, px, py, w, h, r) {
   x.beginPath();
@@ -41,8 +52,9 @@ export function roundRect(x, px, py, w, h, r) {
 
 export function makeBackground() {
   const c = document.createElement('canvas');
-  c.width = W; c.height = PLAY_H;
+  c.width = Math.ceil(W * K); c.height = Math.ceil(PLAY_H * K);
   const x = c.getContext('2d');
+  x.scale(K, K);
 
   const wall = x.createLinearGradient(0, 0, 0, PLAY_H);
   wall.addColorStop(0, '#16190f');
@@ -229,7 +241,7 @@ let scene = null, sctx = null;
 function sceneCtx() {
   if (!scene) {
     scene = document.createElement('canvas');
-    scene.width = W; scene.height = PLAY_H;
+    scene.width = Math.ceil(W * K); scene.height = Math.ceil(PLAY_H * K);
     sctx = scene.getContext('2d');
   }
   return sctx;
@@ -241,10 +253,15 @@ export function draw(ctx, g, t) {
   const dt = Math.min(0.05, Math.max(0.001, t - (draw.last || t - 0.016)));
   draw.last = t;
 
+  x.setTransform(K, 0, 0, K, 0, 0);
   x.save();
   x.clearRect(0, 0, W, PLAY_H);
-  if (g.shake > 0) x.translate((Math.random() - 0.5) * g.shake * 16, (Math.random() - 0.5) * g.shake * 16);
-  x.drawImage(bg, 0, 0);
+  // the shake lands on whole pixels: a half-pixel one smears the painted room
+  if (g.shake > 0) {
+    const kick = () => Math.round((Math.random() - 0.5) * g.shake * 16 * K) / K;
+    x.translate(kick(), kick());
+  }
+  x.drawImage(bg, 0, 0, bg.width / K, bg.height / K);
   drawDust(x, t);
 
   x.save();
@@ -285,7 +302,7 @@ export function draw(ctx, g, t) {
   x.restore();
 
   project(ctx, scene, t, dt, { flash: Math.min(1, (g.flash || 0) + g.muzzleFlash * 0.4),
-    w: W, h: PLAY_H });
+    w: W, h: PLAY_H, k: K });
 
   drawHud(ctx, g, t);
 }
@@ -358,7 +375,7 @@ function drawParticle(ctx, p) {
   ctx.save();
   if (p.arc) {
     ctx.globalAlpha = Math.max(0, p.t / 0.18);
-    ctx.strokeStyle = p.c; ctx.lineWidth = 2.5; ctx.shadowColor = p.c; ctx.shadowBlur = 12;
+    ctx.strokeStyle = p.c; ctx.lineWidth = 2.5; ctx.shadowColor = p.c; ctx.shadowBlur = 12 * K;
     ctx.beginPath(); ctx.moveTo(p.x, p.y);
     ctx.quadraticCurveTo((p.x + p.x2) / 2 + (Math.random() - 0.5) * 26,
                          (p.y + p.y2) / 2 + (Math.random() - 0.5) * 26, p.x2, p.y2);
@@ -466,7 +483,7 @@ export function drawShell(ctx, opts) {
   const ink = m ? m.ink : '#1a2015';
   const hw = w / 2, top = -h / 2, bot = h / 2;
 
-  if (glow && m) { ctx.shadowColor = m.glow; ctx.shadowBlur = glow; }
+  if (glow && m) { ctx.shadowColor = m.glow; ctx.shadowBlur = glow * K; }
   ctx.fillStyle = body;
   shellOutline(ctx, w, h); ctx.fill();
   ctx.shadowBlur = 0;
@@ -1104,14 +1121,14 @@ function drawBug(ctx, b, t) {
     // the slot it keeps the stolen dossiers in
     ctx.fillStyle = '#0c0a07';
     roundRect(ctx, -r * 0.4, r * 0.56, r * 0.8, r * 0.22, 3); ctx.fill();
-    ctx.fillStyle = '#ff6a2e'; ctx.shadowColor = '#ff6a2e'; ctx.shadowBlur = 14;
+    ctx.fillStyle = '#ff6a2e'; ctx.shadowColor = '#ff6a2e'; ctx.shadowBlur = 14 * K;
     roundRect(ctx, -r * 0.34, r * 0.6, r * 0.68, r * 0.1, 2); ctx.fill();
     ctx.shadowBlur = 0;
   }
 
   // the vision slit, lit red until the engine is dead
   ctx.fillStyle = b.freeze > 0 ? '#9fd8ff' : '#ff5a2e';
-  ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 6;
+  ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 6 * K;
   roundRect(ctx, -r * 0.2, -r * 0.34, r * 0.4, Math.max(1.6, r * 0.11), r * 0.05); ctx.fill();
   ctx.shadowBlur = 0;
 
@@ -1339,7 +1356,7 @@ function drawHud(ctx, g, t) {
       }
       const m = mat ? MATERIALS[mat] : null;
       const wch = ctx.measureText(ch.toUpperCase()).width;
-      if (m) { ctx.fillStyle = m.glow; ctx.shadowColor = m.glow; ctx.shadowBlur = 10; }
+      if (m) { ctx.fillStyle = m.glow; ctx.shadowColor = m.glow; ctx.shadowBlur = 10 * K; }
       else { ctx.fillStyle = 'rgba(214,218,182,0.62)'; ctx.shadowBlur = 0; }
       ctx.fillText(ch.toUpperCase(), tx, ry + 21);
       ctx.shadowBlur = 0;

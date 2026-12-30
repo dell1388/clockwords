@@ -5,7 +5,7 @@ import { Boiler, startingInventory } from './boiler.js';
 import { rollLoot } from './content.js';
 import * as progress from './progress.js';
 import { loadDictionary, dictSize, loadProblems } from './dict.js';
-import { draw, makeBackground, chamberAt } from './render.js';
+import { draw, makeBackground, setScale, chamberAt } from './render.js';
 import * as ui from './ui.js';
 import { sfx, unlock, setMuted, isMuted } from './audio.js';
 import { onBadge } from './achievements.js';
@@ -22,22 +22,63 @@ let game = null, state = 'loading', last = 0, clock = 0, introGo = null, howBack
 
 onBadge(b => { ui.toast(b); sfx.win(); });
 
+// The board is painted at exactly the size it is shown, one canvas pixel to one
+// screen pixel, and its corner sits on a whole pixel. Painting it at any other
+// size and letting the browser stretch it is what makes it fuzzy.
+let quality = 1, stale = true;
 function fit() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = W * dpr; canvas.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.imageSmoothingEnabled = true;
+  const dpr = window.devicePixelRatio || 1;
   const wrap = document.getElementById('wrap');
+  const vw = window.innerWidth, vh = window.innerHeight;
   // Fill a small window, but never blow the board up on a full-size desktop
   // page: past 1:1 it only grows as far as MAX_SCALE, with a gutter around it.
   const GUTTER = 24, MAX_SCALE = 1.2;
-  const room = Math.min((window.innerWidth - GUTTER) / W, (window.innerHeight - GUTTER) / H);
-  const sc = Math.min(room, MAX_SCALE);
-  wrap.style.transform = `scale(${sc})`;
-  wrap.style.left = ((window.innerWidth - W * sc) / 2) + 'px';
-  wrap.style.top = ((window.innerHeight - H * sc) / 2) + 'px';
+  const sc = Math.max(0.1, Math.min((vw - GUTTER) / W, (vh - GUTTER) / H, MAX_SCALE));
+  const pw = Math.round(W * sc * dpr), ph = Math.round(H * sc * dpr);
+  const snap = v => Math.round(v * dpr) / dpr;
+  wrap.style.width = pw / dpr + 'px';
+  wrap.style.height = ph / dpr + 'px';
+  wrap.style.left = snap((vw - pw / dpr) / 2) + 'px';
+  // held upright, a phone's keyboard comes up over the lower half: sit above it
+  wrap.style.top = snap((vh - ph / dpr) * (touch && vh > vw ? 0.2 : 0.5)) + 'px';
+  wrap.style.setProperty('--k', sc);
+
+  // MAX_PAINT keeps a very dense screen from asking for more than it can show.
+  // `quality` is only ever below 1 on a machine that could not keep up.
+  const MAX_PAINT = 3;
+  const k = Math.min(MAX_PAINT, pw / W) * quality;
+  const cw = Math.round(W * k), ch = Math.round(H * k);
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+  ctx.setTransform(cw / W, 0, 0, cw / W, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  setScale(cw / W);
+  stale = true;
 }
 window.addEventListener('resize', fit);
+// Dragging the window to a screen of another density is not always a resize.
+(function watchDensity() {
+  matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+    .addEventListener('change', () => { fit(); watchDensity(); }, { once: true });
+})();
+
+// A smooth picture beats a fine one, so a machine that cannot paint the board
+// quickly enough gets it a step coarser. If a step buys nothing the painting was
+// not what held it back (a phone saving power stops at 30 frames whatever it
+// draws), so the step is handed back and the matter is closed.
+const pace = { n: 0, sum: 0, before: 0, done: false };
+function keepPace(ms) {
+  if (pace.done || ms > 250) return;              // a gap that long is a hidden tab
+  if (++pace.n <= 20) return;                     // let a change settle first
+  pace.sum += ms;
+  if (pace.n < 110) return;
+  const avg = pace.sum / 90;
+  pace.n = pace.sum = 0;
+  if (pace.before && avg > pace.before * 0.9) { quality /= 0.8; pace.done = true; fit(); return; }
+  pace.before = 0;
+  if (avg < 22) return;
+  if (quality * 0.8 < 0.5) { pace.done = true; return; }
+  pace.before = avg; quality *= 0.8; fit();
+}
 
 // ── the run, and what survives a bad wave ─────────────────────────────────
 const snapshot = g => ({
@@ -287,6 +328,7 @@ window.CLOCKWORDS = {
   get game() { return game; }, get state() { return state; }, sfx,
   // a door for the benchmark in tools/: start any wave with a plausible rack
   dev: {
+    get quality() { return quality; },
     startWave(n, rof = 0) {
       progress.setLoadout(outfitFor(n));
       enterLevel(n);
@@ -301,6 +343,7 @@ window.CLOCKWORDS = {
 function frame(ts) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (ts - last) / 1000 || 0);
+  if (state === 'play') keepPace(ts - last);
   last = ts;
   clock += dt;
   if (!game) return;
@@ -322,6 +365,10 @@ function frame(ts) {
   } else {
     game.decay(dt * 0.4);
   }
+  // The armoury covers the board, so the board holds still behind it and the
+  // whole frame is left for the panel.
+  if (state === 'boiler' && !stale) return;
+  stale = state !== 'boiler';
   draw(ctx, game, clock);
 }
 
