@@ -165,7 +165,7 @@ export function drawLeader(ctx, k, n, w, h) {
   ctx.restore();
 
   ctx.fillStyle = '#e8e0c4';
-  ctx.font = `${Math.round(r * 1.1)}px 'Black Ops One', Impact, sans-serif`;
+  ctx.font = `${Math.round(r * 1.1)}px 'Saira Stencil One', Impact, sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(String(n), cx, cy + r * 0.04);
   ctx.restore();

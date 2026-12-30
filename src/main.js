@@ -348,8 +348,11 @@ window.addEventListener('unhandledrejection', e => {
     syncMute();
     ui.show('loading');
     ui.setLoading(0, 'Opening the field manual…');
-    // Wait for the period faces, but never let a slow font host hold up the game.
-    try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
+    // Wait for the stencil faces, but never let a slow font host hold up the game.
+    // The canvas asks for them by name: it cannot make the browser fetch a face
+    // that no panel has used yet.
+    const faces = ['20px "Saira Stencil One"', '14px Oswald', '600 14px Oswald', '14px "IBM Plex Mono"', '600 14px "IBM Plex Mono"'];
+    try { await Promise.race([Promise.all(faces.map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
     const n = await loadDictionary(p => ui.setLoading(p, `Opening the field manual… ${Math.round(p * 100)}%`));
     if (loadProblems.length) console.warn('lexicon:', loadProblems.join(' · '));
     ui.setLoading(1, n > 1000 ? `${n.toLocaleString()} words ready`

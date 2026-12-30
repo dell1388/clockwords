@@ -6,6 +6,11 @@ import { project, drawLeader } from './film.js';
 import { readWord, TRICKS } from './wordcraft.js';
 import { isWord } from './dict.js';
 
+// The panels and the HUD wear the Garrison's colours (see styles.css); the
+// battlefield keeps its own olive and gunmetal.
+const PAPER = '#efe9d6', PAPER_3 = '#f8f4e7', INK = '#262a1d', INK_SOFT = '#55594a';
+const KHAKI = '#c9bb8e', SIGNAL = '#c8532d', SIGNAL_DK = '#a63f1c', AMBER = '#d9a441';
+
 const TAU = Math.PI * 2;
 const SHOT_R = 13;          // one radius for every letter fired
 const CHAMBER_R = 27;       // and one for every tank on the rack
@@ -268,10 +273,10 @@ export function draw(ctx, g, t) {
     drawLeader(x, k, n, W, PLAY_H);
     x.save();
     x.textAlign = 'center'; x.fillStyle = 'rgba(232,224,196,0.85)';
-    x.font = "17px 'Black Ops One', Impact, sans-serif";
+    x.font = "17px 'Saira Stencil One', Impact, sans-serif";
     x.fillText(g.sandbox ? 'THE FIRING RANGE' : `WAVE ${g.levelNo} \u2014 ${(g.level && g.level.name || '').toUpperCase()}`,
       W / 2, PLAY_H - 54);
-    x.font = "italic 13px 'Roboto Condensed', Arial, sans-serif";
+    x.font = "13px Oswald, Arial, sans-serif";
     x.fillStyle = 'rgba(200,196,170,0.7)';
     x.fillText(g.level ? g.level.flavour : '', W / 2, PLAY_H - 32);
     x.restore();
@@ -393,7 +398,7 @@ function drawNotes(ctx, g) {
   if (!notes.length) return;
   ctx.save();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = "20px 'Special Elite', 'Courier New', monospace";
+  ctx.font = "600 20px 'IBM Plex Mono', 'Courier New', monospace";
   const base = 404;
   notes.forEach((f, i) => {
     const y = base - (notes.length - 1 - i) * 26 - (1.9 - f.t) * 10;
@@ -409,7 +414,7 @@ function drawNotes(ctx, g) {
 function drawFloater(ctx, f) {
   ctx.save();
   ctx.globalAlpha = Math.min(1, f.t * 1.6);
-  ctx.font = `${f.big ? 20 : 16}px 'Special Elite', 'Courier New', monospace`;
+  ctx.font = `600 ${f.big ? 20 : 16}px 'IBM Plex Mono', 'Courier New', monospace`;
   ctx.textAlign = 'center';
   ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)';
   ctx.strokeText(f.text, f.x, f.y);
@@ -497,7 +502,7 @@ export function drawShell(ctx, opts) {
 
   if (letter) {
     ctx.fillStyle = dim ? (m ? m.glow : '#dee2c2') : ink;
-    ctx.font = `${Math.round(h * 0.34)}px 'Special Elite', 'Courier New', monospace`;
+    ctx.font = `600 ${Math.round(h * 0.34)}px 'IBM Plex Mono', 'Courier New', monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(letter.toUpperCase(), 0, -h * 0.06);
   }
@@ -733,7 +738,7 @@ function drawMachine(ctx, g, t) {
   roundRect(ctx, 22, -6, 8, 12, 3); ctx.fill();
   // turret number, stencilled on the side
   ctx.fillStyle = 'rgba(226,232,200,0.45)';
-  ctx.font = "9px 'Black Ops One', Impact, sans-serif";
+  ctx.font = "600 9px Oswald, Impact, sans-serif";
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('34', 0, 20);
   ctx.restore();
@@ -779,31 +784,30 @@ function drawOutro(ctx, g) {
   ctx.translate(cx, cy);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
-  // the card: a plate with ruled borders, the way a newsreel announces a thing
+  // the card: a paper panel with a dark strip along the top, as every room has
   const cw = 560, ch = 168;
   ctx.save();
   ctx.scale(0.94 + 0.06 * grow, 0.94 + 0.06 * grow);
-  ctx.fillStyle = 'rgba(16,14,9,0.9)';
-  roundRect(ctx, -cw / 2, -ch / 2, cw, ch, 4); ctx.fill();
-  const ink = won ? '#e8e0c4' : '#e2a08c';
-  ctx.strokeStyle = ink; ctx.lineWidth = 3;
-  roundRect(ctx, -cw / 2, -ch / 2, cw, ch, 4); ctx.stroke();
-  ctx.strokeStyle = 'rgba(232,224,196,0.35)'; ctx.lineWidth = 1;
-  roundRect(ctx, -cw / 2 + 9, -ch / 2 + 9, cw - 18, ch - 18, 2); ctx.stroke();
+  ctx.fillStyle = PAPER;
+  roundRect(ctx, -cw / 2, -ch / 2, cw, ch, 2); ctx.fill();
+  ctx.fillStyle = INK;
+  ctx.fillRect(-cw / 2, -ch / 2, cw, 34);
+  ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  roundRect(ctx, -cw / 2, -ch / 2, cw, ch, 2); ctx.stroke();
 
-  ctx.fillStyle = 'rgba(232,224,196,0.6)';
-  ctx.font = "13px 'Black Ops One', Impact, sans-serif";
-  ctx.fillText(won ? 'FROM THE FRONT' : 'DISPATCH', 0, -ch / 2 + 30);
+  ctx.fillStyle = PAPER;
+  ctx.font = "600 13px Oswald, Impact, sans-serif";
+  ctx.fillText(won ? 'FROM THE FRONT' : 'DISPATCH', 0, -ch / 2 + 18);
 
-  ctx.font = "44px 'Black Ops One', Impact, sans-serif";
-  ctx.fillStyle = ink;
-  ctx.fillText(won ? 'POSITION HELD' : 'POSITION LOST', 0, -2);
+  ctx.font = "44px 'Saira Stencil One', Impact, sans-serif";
+  ctx.fillStyle = won ? INK : SIGNAL_DK;
+  ctx.fillText(won ? 'POSITION HELD' : 'POSITION LOST', 0, 8);
 
-  ctx.font = "italic 16px 'Roboto Condensed', Arial, sans-serif";
-  ctx.fillStyle = 'rgba(214,208,180,0.8)';
+  ctx.font = "16px Oswald, Arial, sans-serif";
+  ctx.fillStyle = INK_SOFT;
   ctx.fillText(won
     ? `${g.pages} of ${START_PAGES} dossiers still in the safe`
-    : 'every dossier is gone from the safe', 0, ch / 2 - 34);
+    : 'every dossier is gone from the safe', 0, ch / 2 - 30);
   ctx.restore();
   ctx.restore();
 }
@@ -813,27 +817,28 @@ function drawProving(ctx, g) {
   ctx.save();
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   const panel = (x, y, w, h) => {
-    ctx.fillStyle = 'rgba(11,8,5,0.74)';
-    roundRect(ctx, x, y, w, h, 6); ctx.fill();
-    ctx.strokeStyle = '#59623a'; ctx.lineWidth = 1.5;
-    roundRect(ctx, x, y, w, h, 6); ctx.stroke();
+    // dark, not paper: the words in them are lit in their materials' colours
+    ctx.fillStyle = 'rgba(38,42,29,0.92)';
+    roundRect(ctx, x, y, w, h, 2); ctx.fill();
+    ctx.strokeStyle = KHAKI; ctx.lineWidth = 1.5;
+    roundRect(ctx, x, y, w, h, 2); ctx.stroke();
   };
 
   panel(12, 10, 286, 26);
-  ctx.fillStyle = '#ffc24b'; ctx.font = "14px 'Black Ops One', Impact, sans-serif";
+  ctx.fillStyle = AMBER; ctx.font = "600 14px Oswald, Impact, sans-serif";
   ctx.fillText('THE FIRING RANGE', 24, 28);
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(214,222,186,0.5)'; ctx.font = "italic 12px 'Roboto Condensed', Arial, sans-serif";
+  ctx.fillStyle = KHAKI; ctx.font = "12px Oswald, Arial, sans-serif";
   ctx.fillText('Esc to leave', 286, 28);
   ctx.textAlign = 'left';
 
   const log = (g.wordLog || []);
   if (!log.length) {
-    ctx.fillStyle = 'rgba(214,222,186,0.5)';
-    ctx.font = "italic 14px 'Roboto Condensed', Arial, sans-serif";
+    ctx.fillStyle = KHAKI;
+    ctx.font = "14px Oswald, Arial, sans-serif";
     ctx.fillText('type anything \u2014 nothing here shoots back', 24, 58);
-    ctx.font = "13px 'Roboto Condensed', Arial, sans-serif";
-    ctx.fillStyle = 'rgba(214,222,186,0.38)';
+    ctx.font = "13px Oswald, Arial, sans-serif";
+    ctx.fillStyle = KHAKI;
     ctx.fillText('the rack reads the tier and the tricks as you type', 24, 78);
     ctx.restore();
     return;
@@ -843,8 +848,8 @@ function drawProving(ctx, g) {
   const recent = log.slice(-9).reverse();
   const h = 20 * recent.length + 34;
   panel(12, 44, 286, h);
-  ctx.fillStyle = 'rgba(200,178,132,0.75)';
-  ctx.font = "11px 'Black Ops One', Impact, sans-serif";
+  ctx.fillStyle = KHAKI;
+  ctx.font = "600 11px Oswald, Impact, sans-serif";
   ctx.fillText('WORD', 24, 62);
   ctx.fillText('TIER', 196, 62);
   ctx.textAlign = 'right';
@@ -854,7 +859,7 @@ function drawProving(ctx, g) {
     const y = 82 + i * 20;
     ctx.textAlign = 'left';
     let x = 24;
-    ctx.font = "13px 'Special Elite', 'Courier New', monospace";
+    ctx.font = "13px 'IBM Plex Mono', 'Courier New', monospace";
     for (let k = 0; k < e.word.length && x < 165; k++) {
       const m = e.marks[k] ? MATERIALS[e.marks[k]] : null;
       ctx.fillStyle = m ? m.glow : 'rgba(214,218,182,0.45)';
@@ -864,7 +869,7 @@ function drawProving(ctx, g) {
     }
     // the tier it came out at, and a dot per trick it landed
     const tier = e.tier || 2;
-    ctx.font = "12px 'Black Ops One', Impact, sans-serif";
+    ctx.font = "600 12px Oswald, Impact, sans-serif";
     ctx.fillStyle = TIER_INK[Math.min(4, tier - 1)];
     ctx.fillText(['I', 'II', 'III', 'IV', 'V'][tier - 1], 196, y);
     (e.tricks || []).forEach((id, k2) => {
@@ -872,8 +877,8 @@ function drawProving(ctx, g) {
       ctx.beginPath(); ctx.arc(216 + k2 * 7, y - 4, 2.4, 0, TAU); ctx.fill();
     });
     ctx.textAlign = 'right';
-    ctx.fillStyle = i === 0 ? '#ffc24b' : '#dee2c2';
-    ctx.font = "13px 'Special Elite', 'Courier New', monospace";
+    ctx.fillStyle = i === 0 ? AMBER : PAPER;
+    ctx.font = "13px 'IBM Plex Mono', 'Courier New', monospace";
     ctx.fillText(Math.round(e.dealt).toLocaleString(), 286, y);
   });
 
@@ -888,13 +893,13 @@ function drawProving(ctx, g) {
   const rx = W - 298, rh = 150;
   panel(rx, 10, 286, rh);
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffc24b'; ctx.font = "13px 'Black Ops One', Impact, sans-serif";
+  ctx.fillStyle = AMBER; ctx.font = "600 13px Oswald, Impact, sans-serif";
   ctx.fillText('RANGE RECORD', rx + 12, 30);
-  const row = (label, value, y, ink = '#dee2c2') => {
-    ctx.font = "12px 'Roboto Condensed', Arial, sans-serif";
-    ctx.fillStyle = 'rgba(186,192,150,0.7)';
+  const row = (label, value, y, ink = PAPER) => {
+    ctx.font = "12px Oswald, Arial, sans-serif";
+    ctx.fillStyle = KHAKI;
     ctx.textAlign = 'left'; ctx.fillText(label, rx + 12, y);
-    ctx.font = "13px 'Special Elite', 'Courier New', monospace";
+    ctx.font = "13px 'IBM Plex Mono', 'Courier New', monospace";
     ctx.fillStyle = ink;
     ctx.textAlign = 'right'; ctx.fillText(value, rx + 274, y);
   };
@@ -910,7 +915,7 @@ function drawProving(ctx, g) {
   const ids = Object.keys(TRICKS);
   panel(rx, ty, 286, 44);
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(186,192,150,0.7)'; ctx.font = "11px 'Black Ops One', Impact, sans-serif";
+  ctx.fillStyle = KHAKI; ctx.font = "600 11px Oswald, Impact, sans-serif";
   ctx.fillText('TRICKS LANDED HERE', rx + 12, ty + 18);
   ids.forEach((id, i) => {
     const bx = rx + 12 + i * 45, by = ty + 26, on = landed.has(id);
@@ -927,15 +932,13 @@ function drawBossBar(ctx, g) {
   if (!boss) return;
   const w = 460, x0 = (W - w) / 2, y0 = 8;
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  roundRect(ctx, x0 - 4, y0 - 4, w + 8, 24, 6); ctx.fill();
-  ctx.strokeStyle = '#a8b060'; ctx.lineWidth = 2;
-  roundRect(ctx, x0 - 4, y0 - 4, w + 8, 24, 6); ctx.stroke();
+  ctx.fillStyle = INK;
+  roundRect(ctx, x0 - 4, y0 - 4, w + 8, 24, 2); ctx.fill();
+  ctx.strokeStyle = PAPER; ctx.lineWidth = 2;
+  roundRect(ctx, x0 - 4, y0 - 4, w + 8, 24, 2); ctx.stroke();
   const k = Math.max(0, boss.hp / boss.maxHp);
-  const gr = ctx.createLinearGradient(x0, 0, x0 + w, 0);
-  gr.addColorStop(0, '#a5381f'); gr.addColorStop(1, '#e6a23c');
-  ctx.fillStyle = gr; ctx.fillRect(x0, y0, w * k, 16);
-  ctx.fillStyle = '#f2e6c8'; ctx.font = "13px 'Black Ops One', Impact, sans-serif";
+  ctx.fillStyle = SIGNAL; ctx.fillRect(x0, y0, w * k, 16);
+  ctx.fillStyle = PAPER_3; ctx.font = "600 13px Oswald, Impact, sans-serif";
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(boss.sp.name.toUpperCase(), W / 2, y0 + 8);
   ctx.restore();
@@ -1203,7 +1206,7 @@ function drawShot(ctx, s) {
 // What the word in the breech is worth, read live as it is typed: the rarity
 // tier, whether it has ever been fired, and any shape the gun can use. You
 // should be able to feel a word getting better as you add letters.
-const TIER_INK = ['#8d9478', '#b4b894', '#dee2c2', '#ffc24b', '#fff4c9'];
+const TIER_INK = ['#a3a88e', '#b4b894', '#dee2c2', '#ffc24b', '#fff4c9'];
 function drawRead(ctx, g, rightX, ry) {
   const word = g.typed || '';
   if (word.length < 2) return;
@@ -1222,15 +1225,15 @@ function drawRead(ctx, g, rightX, ry) {
   roundRect(ctx, bx, by, bw, 34, 6); ctx.stroke();
   ctx.fillStyle = ink;
   ctx.textAlign = 'center';
-  ctx.font = "15px 'Black Ops One', Impact, sans-serif";
+  ctx.font = "600 15px Oswald, Impact, sans-serif";
   ctx.fillText(['I', 'II', 'III', 'IV', 'V'][read.tier - 1], bx + bw / 2, by + 13);
-  ctx.font = "9px 'Roboto Condensed', Arial, sans-serif";
+  ctx.font = "9px Oswald, Arial, sans-serif";
   ctx.fillText(known ? `\u00d7${read.mult.toFixed(2)}` : 'no such word', bx + bw / 2, by + 26);
 
   // the tricks it already satisfies, stacked to the left of the badge
   let cx2 = bx - 8;
   const chip = (label, colour) => {
-    ctx.font = "10px 'Roboto Condensed', Arial, sans-serif";
+    ctx.font = "10px Oswald, Arial, sans-serif";
     const w2 = ctx.measureText(label).width + 14;
     cx2 -= w2 + 5;
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -1252,11 +1255,10 @@ function drawHud(ctx, g, t) {
   const top = PLAY_H;
   const h = H - PLAY_H;
 
-  const p = ctx.createLinearGradient(0, top, 0, H);
-  p.addColorStop(0, '#2f3628'); p.addColorStop(0.12, '#454f31'); p.addColorStop(1, '#14170f');
-  ctx.fillStyle = p; ctx.fillRect(0, top, W, h);
-  ctx.fillStyle = '#a8b060'; ctx.fillRect(0, top, W, 4);
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, top + 4, W, 3);
+  // a paper panel under the battlefield; the breech and the rack are cut into it
+  // and stay dark, because the materials are colours that glow
+  ctx.fillStyle = PAPER; ctx.fillRect(0, top, W, h);
+  ctx.fillStyle = INK; ctx.fillRect(0, top, W, 3);
 
   // chambers — one shell each, every one the same size; the colour of the case
   // is the material and the driving bands are the level
@@ -1274,15 +1276,15 @@ function drawHud(ctx, g, t) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
     // the chamber the shell sits in
-    ctx.fillStyle = open ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.72)';
+    ctx.fillStyle = open ? INK : KHAKI;
     ctx.beginPath(); ctx.arc(cx, cy, CHAMBER_R, 0, TAU); ctx.fill();
-    ctx.strokeStyle = open ? '#59623a' : '#333b25'; ctx.lineWidth = 2;
+    ctx.strokeStyle = INK; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(cx, cy, CHAMBER_R, 0, TAU); ctx.stroke();
 
     if (!open) {
-      ctx.strokeStyle = 'rgba(170,186,120,0.30)'; ctx.lineWidth = 3;
+      ctx.strokeStyle = INK_SOFT; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(cx - 13, cy); ctx.lineTo(cx + 13, cy); ctx.stroke();
-      ctx.fillStyle = 'rgba(170,186,120,0.35)';
+      ctx.fillStyle = INK_SOFT;
       for (const a of [0, 1, 2, 3]) {
         const th = Math.PI / 4 + a * Math.PI / 2;
         ctx.beginPath(); ctx.arc(cx + Math.cos(th) * 17, cy + Math.sin(th) * 17, 2.2, 0, TAU); ctx.fill();
@@ -1308,8 +1310,8 @@ function drawHud(ctx, g, t) {
     } else {
       ctx.strokeStyle = 'rgba(170,186,120,0.22)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(cx, cy, CHAMBER_R - 8, 0, TAU); ctx.stroke();
-      ctx.fillStyle = 'rgba(226,232,190,0.18)';
-      ctx.font = "10px 'Roboto Condensed', Arial, sans-serif";
+      ctx.fillStyle = 'rgba(239,233,214,0.5)';
+      ctx.font = "10px Oswald, Arial, sans-serif";
       ctx.fillText('drawing', cx, cy);
     }
     ctx.restore();
@@ -1317,17 +1319,17 @@ function drawHud(ctx, g, t) {
 
   // typed word rack
   const rx = (W - total) / 2, ry = cy + CHAMBER_R + 10;
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  roundRect(ctx, rx, ry, total, 46, 8); ctx.fill();
-  ctx.strokeStyle = g.rackFlash > 0 ? '#c95330' : '#59623a';
+  ctx.fillStyle = INK;
+  roundRect(ctx, rx, ry, total, 46, 2); ctx.fill();
+  ctx.strokeStyle = g.rackFlash > 0 ? SIGNAL : INK;
   ctx.lineWidth = 2 + g.rackFlash * 2;
-  roundRect(ctx, rx, ry, total, 46, 8); ctx.stroke();
+  roundRect(ctx, rx, ry, total, 46, 2); ctx.stroke();
 
   ctx.textBaseline = 'middle';
   if (g.typed) {
     ctx.textAlign = 'left';
     let tx = rx + 16;
-    ctx.font = "26px 'Special Elite', 'Courier New', monospace";
+    ctx.font = "26px 'IBM Plex Mono', 'Courier New', monospace";
     const lit = new Set();
     for (const ch of g.typed) {
       let mat = null;
@@ -1347,65 +1349,65 @@ function drawHud(ctx, g, t) {
       }
       tx += wch + 1;
     }
-    ctx.fillStyle = (t * 2) % 1 > 0.5 ? '#ffc24b' : 'transparent';
+    ctx.fillStyle = (t * 2) % 1 > 0.5 ? AMBER : 'transparent';
     ctx.fillRect(tx + 2, ry + 10, 12, 26);
     drawRead(ctx, g, rx + total, ry);
   } else if (g.message) {
-    ctx.fillStyle = '#e39a78'; ctx.font = "italic 17px 'Roboto Condensed', Arial, sans-serif"; ctx.textAlign = 'center';
+    ctx.fillStyle = '#e39a78'; ctx.font = "17px Oswald, Arial, sans-serif"; ctx.textAlign = 'center';
     ctx.fillText(g.message.text, W / 2, ry + 23);
   } else if (!g.outro) {
-    ctx.fillStyle = 'rgba(214,222,186,0.35)';
-    ctx.font = "italic 16px 'Roboto Condensed', Arial, sans-serif"; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(239,233,214,0.6)';
+    ctx.font = "16px Oswald, Arial, sans-serif"; ctx.textAlign = 'center';
     ctx.fillText('type a word, then press Enter', W / 2, ry + 23);
   }
 
   // left readouts
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#dee2c2'; ctx.font = "17px 'Black Ops One', Impact, sans-serif";
+  ctx.fillStyle = INK; ctx.font = "17px 'Saira Stencil One', Impact, sans-serif";
   ctx.fillText(g.sandbox ? 'LIVE FIRE' : `WAVE ${g.levelNo}`, 16, top + 28);
-  ctx.font = "italic 14px 'Roboto Condensed', Arial, sans-serif"; ctx.fillStyle = '#b4b894';
+  ctx.font = "14px Oswald, Arial, sans-serif"; ctx.fillStyle = INK_SOFT;
   ctx.fillText(g.level ? g.level.name : '', 16, top + 47);
-  ctx.font = "14px 'Special Elite', 'Courier New', monospace"; ctx.fillStyle = '#ffc24b';
+  ctx.font = "14px 'IBM Plex Mono', 'Courier New', monospace"; ctx.fillStyle = SIGNAL_DK;
   ctx.fillText(`★ ${g.secrets} intel`, 16, top + 72);
-  ctx.fillStyle = '#b8c49a';
+  ctx.fillStyle = INK_SOFT;
   ctx.fillText(`rof ${rateText(g.upgrades.rof)}`, 128, top + 72);
-  ctx.fillStyle = '#dee2c2'; ctx.font = "13px 'Special Elite', 'Courier New', monospace";
+  ctx.fillStyle = INK; ctx.font = "13px 'IBM Plex Mono', 'Courier New', monospace";
   ctx.fillText(`score ${g.score}`, 16, top + 92);
-  ctx.fillStyle = '#d79a7a';
+  ctx.fillStyle = INK;
   ctx.fillText(`dossiers ${g.pages}/${START_PAGES}   lost ${g.lost}`, 16, top + 112);
-  ctx.fillStyle = '#9ec0d8';
+  ctx.fillStyle = INK_SOFT;
   ctx.fillText(g.boiler.open >= CHAMBERS
     ? `chambers ${CHAMBERS}/${CHAMBERS} — all open`
     : `chambers ${g.boiler.open}/${CHAMBERS} · all ${g.boiler.loadedCount()} in one word unseals`,
     16, top + 132);
-  ctx.fillStyle = '#9fb6a0'; ctx.font = "italic 13px 'Roboto Condensed', Arial, sans-serif";
+  ctx.fillStyle = INK_SOFT; ctx.font = "13px Oswald, Arial, sans-serif";
   ctx.fillText(`word of the day: ${g.wotd}`, 16, top + 152);
 
   // right readouts
   ctx.textAlign = 'right';
   const left = Math.max(0, g.spawns.length - g.spawnIdx) + g.bugs.length;
-  ctx.fillStyle = '#dee2c2'; ctx.font = "17px 'Black Ops One', Impact, sans-serif";
+  ctx.fillStyle = INK; ctx.font = "17px 'Saira Stencil One', Impact, sans-serif";
   ctx.fillText(g.sandbox ? 'targets stand back up' : `${left} tanks remain`, W - 16, top + 28);
-  ctx.font = "13px 'Special Elite', 'Courier New', monospace"; ctx.fillStyle = '#b4b894';
+  ctx.font = '14px Oswald, Arial, sans-serif'; ctx.fillStyle = INK_SOFT;
   ctx.fillText(`${g.stats.words} words · ${g.stats.kills} killed`, W - 16, top + 48);
   if (g.lastWord) {
-    ctx.fillStyle = '#ffc24b';
+    ctx.fillStyle = SIGNAL_DK;
     ctx.fillText(`"${g.lastWord.word}" ×${g.lastWord.res.mult.toFixed(2)} → ${g.lastWord.total}`, W - 16, top + 68);
   }
   // bottom strip: queued letters on the left, controls on the right
-  ctx.textAlign = 'left'; ctx.font = "13px 'Special Elite', 'Courier New', monospace";
+  ctx.textAlign = 'left'; ctx.font = "13px 'IBM Plex Mono', 'Courier New', monospace";
   if (g.fireQueue.length) {
-    ctx.fillStyle = '#ffc24b';
+    ctx.fillStyle = SIGNAL_DK;
     const q = g.fireQueue;
     ctx.fillText(`breech: ${q.length} · ` + q.slice(0, 8).map(s => s.ch.toUpperCase()).join(' ')
       + (q.length > 8 ? ' …' : ''), 220, top + 152);
   }
   ctx.textAlign = 'right';
   if (g.holding && g.fireQueue.length) {
-    ctx.fillStyle = '#ffc24b'; ctx.font = "13px 'Black Ops One', Impact, sans-serif";
+    ctx.fillStyle = SIGNAL_DK; ctx.font = "600 13px Oswald, Impact, sans-serif";
     ctx.fillText('BREECH HELD — nothing in the room to shoot', W - 16, top + 155);
   } else {
-    ctx.fillStyle = 'rgba(214,222,186,0.4)'; ctx.font = "italic 13px 'Roboto Condensed', Arial, sans-serif";
+    ctx.fillStyle = INK_SOFT; ctx.font = "13px Oswald, Arial, sans-serif";
     ctx.fillText('click a tank to swap its letter · right-mouse aims · Del clears · Esc pauses', W - 16, top + 155);
   }
 }
