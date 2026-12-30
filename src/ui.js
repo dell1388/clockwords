@@ -101,7 +101,7 @@ export function renderTitle(progress, on) {
         <button id="b-how">How to play</button>
         <button id="b-tricks">Field manual</button>
         <button id="b-sound">Sound: ${isMuted() ? 'off' : 'on'}</button>
-        <a class="btn" href="https://benpewitt.com/">↰ Back to the tank</a>
+        <a class="btn" href="https://benpewitt.com/">↰ Back to the main page</a>
       </div>
       <ul class="badges">${BADGES.map(b => {
         const got = !!earned()[b.id];
@@ -863,7 +863,7 @@ export function renderPause(game, on) {
         <button id="b-tricks">Field manual</button>
         <button id="b-restart">Restart wave</button>
         <button id="b-title">Main menu</button>
-        <a class="btn" href="https://benpewitt.com/">↰ Back to the tank</a>
+        <a class="btn" href="https://benpewitt.com/">↰ Back to the main page</a>
       </div>
       <p class="fine">Esc resumes &middot; letters you have found this wave are kept either way</p>
     </div>`;
