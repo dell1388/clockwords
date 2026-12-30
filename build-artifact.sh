@@ -2,6 +2,7 @@
 # Assembles the Artifact build: the same game, as a body-only page with the
 # stylesheet inlined (the Artifact host supplies <!doctype>, <head> and <body>).
 set -e
+cd "$(dirname "$0")"   # the server runs this from its own directory
 out="${1:-build/page.html}"
 mkdir -p "$(dirname "$out")"
 {

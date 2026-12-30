@@ -9,6 +9,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Oswald:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="styles.css?v=2">
+<!-- Browsers may hold on to a module for days. Bump v= on a file (and on main.js
+     below) when it changes, or a returning player gets new styles on old markup. -->
+<script type="importmap">
+{ "imports": {
+  "./src/ui.js": "./src/ui.js?v=2",
+  "./src/render.js": "./src/render.js?v=2",
+  "./src/film.js": "./src/film.js?v=2"
+} }
+</script>
 </head>
 <body>
 <div id="wrap">
